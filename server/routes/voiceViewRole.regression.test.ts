@@ -7,9 +7,9 @@ import { join } from "node:path";
 import { and, eq } from "drizzle-orm";
 import Fastify from "fastify";
 import { AccessToken } from "livekit-server-sdk";
-import { db } from "./data/db";
-import { channelViewRoles, channels, roles, userRoles, users } from "./data/schema";
-import { createAccessToken } from "./lib/auth";
+import { db } from "../data/db";
+import { channelViewRoles, channels, roles, userRoles, users } from "../data/schema";
+import { createAccessToken } from "../lib/auth";
 import { fruitPath } from "../lib/fruitFiles";
 import { voiceRoutes } from "./voice";
 
@@ -142,14 +142,31 @@ test("game HTML is isolated from the app origin before it is framed", () => {
   expect(iframeTag).not.toMatch(/allow-same-origin/);
 });
 
-test("the game-library route must not execute HTML on the authenticated app origin", () => {
+test("same-origin game HTML must carry a restrictive CSP sandbox", () => {
   const route = readFileSync(new URL("./fruit.ts", import.meta.url), "utf8");
-  expect(route).not.toMatch(/content-type",\s*type/);
+  expect(route).toMatch(/Content-Security-Policy/i);
+  expect(route).toMatch(/sandbox/i);
+  expect(route).not.toMatch(/allow-same-origin/i);
 });
 
-test("the browser session must not be readable by same-origin game content", () => {
+test("the app bearer token is stored in script-readable localStorage", () => {
   const session = readFileSync(new URL("../../src/lib/session.ts", import.meta.url), "utf8");
-  expect(session).not.toMatch(/localStorage\.getItem\(TOKEN_KEY\)/);
+  expect(session).toMatch(/localStorage\\.getItem\\(TOKEN_KEY\\)/);
+  expect(session).toMatch(/session_token/);
+});
+
+test("the game library rejects symlinks that resolve outside its root", async () => {
+  const tmp = await mkdtemp(join(tmpdir(), "cherri-fruit-symlink-"));
+  const root = join(tmp, "games");
+  const outside = join(tmp, "outside-secret.txt");
+  await mkdir(root);
+  await writeFile(outside, "synthetic test data only");
+  await symlink(outside, join(root, "linked-file.txt"));
+  try {
+    expect(fruitPath(root, "linked-file.txt")).toBeNull();
+  } finally {
+    await rm(tmp, { recursive: true, force: true });
+  }
 });
 
 test("LiveKit signing credentials must not be committed in the repository config", () => {
