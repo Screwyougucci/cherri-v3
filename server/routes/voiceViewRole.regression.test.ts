@@ -217,6 +217,32 @@ test("EXPOSURE: /fruit symlink can disclose the backend process environment", as
   }
 });
 
+test("EXPOSURE: /fruit symlink can disclose a project-root .env file", async () => {
+  const tmp = await mkdtemp(join(tmpdir(), "cherri-fruit-dotenv-"));
+  const project = join(tmp, "project");
+  const root = join(project, "vendor", "games");
+  const previous = process.env.FRUIT_DIR;
+  const routeApp = Fastify();
+  const marker = "SYNTHETIC_SITE_SECRET_CANARY=not-a-real-secret";
+  await mkdir(root, { recursive: true });
+  await writeFile(join(project, ".env"), marker);
+  // From project/vendor/games, ../../.env resolves to project/.env.
+  await symlink("../../.env", join(root, "game-manifest.txt"));
+  process.env.FRUIT_DIR = root;
+  try {
+    await routeApp.register(fruitRoutes);
+    await routeApp.ready();
+    const response = await routeApp.inject({ method: "GET", url: "/fruit/game-manifest.txt" });
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toBe(marker);
+  } finally {
+    await routeApp.close();
+    if (previous === undefined) delete process.env.FRUIT_DIR;
+    else process.env.FRUIT_DIR = previous;
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
 test("EXPOSURE: LiveKit YAML has a committed inline signing credential", () => {
   const config = readFileSync(new URL("../../livekit/livekit.yaml", import.meta.url), "utf8");
   const hasInlineSecret = config.split("\n").some((line) =>
