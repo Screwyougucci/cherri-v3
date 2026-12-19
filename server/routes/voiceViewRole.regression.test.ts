@@ -1,13 +1,17 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { and, eq } from "drizzle-orm";
 import Fastify from "fastify";
 import { AccessToken } from "livekit-server-sdk";
 import { db } from "./data/db";
 import { channelViewRoles, channels, roles, userRoles, users } from "./data/schema";
 import { createAccessToken } from "./lib/auth";
-import { voiceRoutes } from "./routes/voice";
+import { fruitPath } from "../lib/fruitFiles";
+import { voiceRoutes } from "./voice";
 
 const KEY = "view-role-regression-test";
 const SECRET = "view-role-regression-secret-that-is-long-enough";
@@ -88,7 +92,7 @@ afterAll(async () => {
   else process.env.LIVEKIT_API_SECRET = savedSecret;
 });
 
-test("an account that loses a voice channel view role cannot obtain a new token", async () => {
+test("a member with the configured view role can obtain a voice token", async () => {
   const allowed = await app.inject({
     method: "POST",
     url: "/api/voice/token",
