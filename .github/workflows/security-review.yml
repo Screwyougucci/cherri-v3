@@ -20,5 +20,7 @@ jobs:
           bun-version: "1.3.11"
       - name: Install dependencies
         run: bun install --frozen-lockfile
+      - name: Prepare isolated SQLite database
+        run: mkdir -p server/data/db && (cd server && bunx drizzle-kit push --config drizzle.config.ts)
       - name: Run security regression checks
         run: bun test server/routes/voiceViewRole.regression.test.ts
