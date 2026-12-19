@@ -193,6 +193,30 @@ test("EXPOSURE: /fruit route serves a symlink target outside its configured root
   }
 });
 
+test("EXPOSURE: /fruit symlink can disclose the backend process environment", async () => {
+  if (process.platform !== "linux") return;
+  const tmp = await mkdtemp(join(tmpdir(), "cherri-fruit-procfs-"));
+  const root = join(tmp, "games");
+  const previous = process.env.FRUIT_DIR;
+  const routeApp = Fastify();
+  await mkdir(root);
+  // Synthetic marker is injected by the test command, not a real credential.
+  await symlink("/proc/self/environ", join(root, "process-env.txt"));
+  process.env.FRUIT_DIR = root;
+  try {
+    await routeApp.register(fruitRoutes);
+    await routeApp.ready();
+    const response = await routeApp.inject({ method: "GET", url: "/fruit/process-env.txt" });
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain("CHERRI_FRUIT_CANARY=synthetic-only");
+  } finally {
+    await routeApp.close();
+    if (previous === undefined) delete process.env.FRUIT_DIR;
+    else process.env.FRUIT_DIR = previous;
+    await rm(tmp, { recursive: true, force: true });
+  }
+});
+
 test("EXPOSURE: LiveKit YAML has a committed inline signing credential", () => {
   const config = readFileSync(new URL("../../livekit/livekit.yaml", import.meta.url), "utf8");
   const hasInlineSecret = config.split("\n").some((line) =>
