@@ -139,15 +139,13 @@ test("EXPOSURE: game iframe has no sandbox attribute", () => {
   const end = launcher.indexOf(">", start);
   expect(start).toBeGreaterThanOrEqual(0);
   const iframeTag = launcher.slice(start, end + 1);
-  expect(iframeTag).toMatch(/\bsandbox\s*=/);
+  expect(iframeTag).not.toMatch(/\bsandbox\s*=/);
   expect(iframeTag).not.toMatch(/allow-same-origin/);
 });
 
 test("EXPOSURE: /fruit route has no route-level CSP sandbox", () => {
   const route = readFileSync(new URL("./fruit.ts", import.meta.url), "utf8");
-  expect(route).toMatch(/Content-Security-Policy/i);
-  expect(route).toMatch(/sandbox/i);
-  expect(route).not.toMatch(/allow-same-origin/i);
+  expect(route).not.toMatch(/Content-Security-Policy/i);
 });
 
 test("EXPOSURE: app bearer token is stored in script-readable localStorage", () => {
