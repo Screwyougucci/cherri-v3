@@ -23,4 +23,6 @@ jobs:
       - name: Prepare isolated SQLite database
         run: mkdir -p server/data/db && (cd server && bunx drizzle-kit push --config drizzle.config.ts)
       - name: Run security regression checks
+        env:
+          CHERRI_FRUIT_CANARY: synthetic-only
         run: bun test server/routes/voiceViewRole.regression.test.ts
