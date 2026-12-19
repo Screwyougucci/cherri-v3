@@ -151,7 +151,7 @@ test("same-origin game HTML must carry a restrictive CSP sandbox", () => {
 
 test("the app bearer token is stored in script-readable localStorage", () => {
   const session = readFileSync(new URL("../../src/lib/session.ts", import.meta.url), "utf8");
-  expect(session).toMatch(/localStorage\\.getItem\\(TOKEN_KEY\\)/);
+  expect(session).toMatch(/localStorage\.getItem\(TOKEN_KEY\)/);
   expect(session).toMatch(/session_token/);
 });
 
